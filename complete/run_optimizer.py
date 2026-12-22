@@ -2,8 +2,15 @@
 
 import json
 import pulp
-import pandas as pd
 from pathlib import Path
+
+def choose_solver():
+    for factory in (pulp.HiGHS, pulp.PULP_CBC_CMD):
+        solver = factory(timeLimit=180, msg=True)
+        if solver.available():
+            return solver
+    raise RuntimeError("No solver available. Install highspy or PuLP with CBC.")
+
 
 def run_optimization(scenario_data):
     """
@@ -98,8 +105,8 @@ def run_optimization(scenario_data):
                     prob += departure_time[down_train][end_s] >= arrival_time[up_train][end_s] - M * (1 - gets_block_first[t1, t2][segment_name])
                     prob += departure_time[up_train][start_s] >= arrival_time[down_train][start_s] - M * gets_block_first[t1, t2][segment_name]
 
-    print("Solving with HiGHS... This may take a few minutes.")
-    solver = pulp.HiGHS(timeLimit=180, msg=True)
+    solver = choose_solver()
+    print(f"Solving with {solver.name}...")
     prob.solve(solver)
 
     results = {
